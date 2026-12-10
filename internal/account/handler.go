@@ -61,6 +61,14 @@ func (handler *Handler) Page(responseWriter http.ResponseWriter, request *http.R
 	if !ok {
 		return
 	}
+
+	_ = handler.logger.Event("account_accessed", map[string]any{
+		"event":     "account_accessed",
+		"userId":    current.User.ID,
+		"email":     current.User.Email,
+		"expiresAt": formatTimestamp(current.Session.ExpiresAt),
+	})
+
 	if err := handler.renderPage(responseWriter, http.StatusOK, current, ""); err != nil {
 		handler.internalError(responseWriter, request, err)
 	}
@@ -158,7 +166,8 @@ func (handler *Handler) ConfirmTOTP(responseWriter http.ResponseWriter, request 
 	}
 	if !handler.mfaStore.Verify(strings.TrimSpace(code), secret) {
 		_ = handler.logger.Event("totp_enrollment_failed", map[string]any{"userId": current.User.ID, "email": current.User.Email})
-		if err := handler.renderTOTPSetup(responseWriter, http.StatusBadRequest, current.User.DisplayName, secret, qrDataURL, "Invalid code. Try again."); err != nil {
+		err := handler.renderTOTPSetup(responseWriter, http.StatusBadRequest, current.User.DisplayName, secret, qrDataURL, "Invalid code. Try again.")
+		if err != nil {
 			handler.internalError(responseWriter, request, err)
 		}
 		return
