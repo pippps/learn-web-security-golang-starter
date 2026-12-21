@@ -69,7 +69,9 @@ func (store *Store) StartEnrollment(ctx context.Context, userID int64, email str
 		return "", "", fmt.Errorf("generate TOTP secret: %w", err)
 	}
 	if store.keyring == nil {
-		if _, err := store.database.ExecContext(ctx, "UPDATE users SET pending_totp_secret = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", key.Secret(), userID); err != nil {
+		if _, err := store.database.ExecContext(ctx, 
+			"UPDATE users SET pending_totp_secret = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", key.Secret(), userID); 
+		err != nil {
 			return "", "", fmt.Errorf("store pending TOTP secret: %w", err)
 		}
 	} else {
@@ -129,7 +131,23 @@ func verifyAt(code, secret string, timestamp time.Time) bool {
 }
 
 func (store *Store) VerifyAndConsume(ctx context.Context, userID int64, code, secret string) (bool, error) {
-	return verifyAt(code, secret, store.now()), nil
+	if valid := verifyAt(code, secret, store.now()); !valid {
+		return false, nil
+	}
+	timeStep := time.Time.Unix(store.now()) / 30
+
+	res, err := store.queries.ConsumeTOTPStep(ctx, dbgen.ConsumeTOTPStepParams{
+		TimeStep: &timeStep,
+		UserID: userID,
+	})
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	if err != nil || n == 0{
+		return false, err
+	}
+	return true, nil
 }
 
 func (store *Store) ConfirmEnrollment(ctx context.Context, userID int64) ([]string, error) {
@@ -279,7 +297,9 @@ func (store *Store) DeleteChallenge(ctx context.Context, token string) error {
 
 func (store *Store) ConsumeBackupCode(ctx context.Context, userID int64, code string) (bool, error) {
 	var count int
-	if err := store.database.QueryRowContext(ctx, "SELECT COUNT(*) FROM totp_backup_codes WHERE user_id = ? AND code_hash = ?", userID, hashToken(code)).Scan(&count); err != nil {
+	if err := store.database.QueryRowContext(ctx, 
+		"SELECT COUNT(*) FROM totp_backup_codes WHERE user_id = ? AND code_hash = ?", userID, hashToken(code)).Scan(&count); 
+	err != nil {
 		return false, fmt.Errorf("find TOTP backup code: %w", err)
 	}
 	return count == 1, nil
@@ -374,7 +394,8 @@ func qrDataURL(key *otp.Key) (string, error) {
 	if err := png.Encode(&encoded, qrImage); err != nil {
 		return "", fmt.Errorf("encode TOTP QR code: %w", err)
 	}
-	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes()), nil
+	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes()), 
+	nil
 }
 
 func keyFromSecret(email, secret string) (*otp.Key, error) {
