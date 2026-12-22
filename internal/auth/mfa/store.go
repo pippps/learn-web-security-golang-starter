@@ -302,6 +302,20 @@ func (store *Store) ConsumeBackupCode(ctx context.Context, userID int64, code st
 	err != nil {
 		return false, fmt.Errorf("find TOTP backup code: %w", err)
 	}
+	res, err := store.queries.ConsumeTOTPBackupCode(ctx, dbgen.ConsumeTOTPBackupCodeParams{
+		UserID: userID, 
+		CodeHash: hashToken(code),
+	})
+	if err != nil {
+		return false, fmt.Errorf("find TOTP backup code: %w", err)
+	}
+	n , err := res.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("find TOTP backup code: %w", err)
+	}
+	if n == 0 {
+		return false, nil 
+	}
 	return count == 1, nil
 }
 
