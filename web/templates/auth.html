@@ -161,13 +161,15 @@
   Enter your email address and Bear Mail will send a reset link.
 </p>
 <div class="form-message auth-message" aria-live="polite">
+<<<<<<< Updated upstream
   {{- if .Error}}
   <p class="confirmation">If an account exists for that email, Bear Mail will send a reset link shortly.</p>
   {{end}}{{if .ShowConfirmation}}
+=======
+>>>>>>> Stashed changes
   <p class="confirmation">
     If an account exists for that email, Bear Mail will send a reset link shortly.
   </p>
-  {{end -}}
 </div>
 <form method="post" action="/password-reset" class="auth-form">
   <label
